@@ -1,23 +1,38 @@
-# SUBSIGHT 360 customer churn
+# SUBSIGHT 360 | A retention queue with a contact limit
 
-Which customer segments had the highest churn, and how much monthly billing was associated with the highest-risk accounts?
+If a retention team could contact only one in ten accounts, how many observed churners would its ranking reach? This study uses IBM's fictional telco sample to compare two rankings at the same outreach capacity.
 
-## Findings
+![Cumulative churn captured as contact capacity expands](results/outreach.png)
 
-| Measure | Result |
-| --- | ---: |
-| Telecom accounts analyzed | 7,043 |
-| Overall churn | 26.5% |
-| Month-to-month customer churn | 42.7% |
-| Accounts in the highest-risk group | 859 |
-| Monthly charges across that group | $65,959 |
+| Held-out result | Logistic regression | Random forest |
+|---|---:|---:|
+| Accounts contacted in a simulated queue | 141 | 141 |
+| Observed churners in that queue | 105 | 110 |
+| Precision in the queue | 74.5% | 78.0% |
+| Share of all held-out churners reached | 28.1% | 29.4% |
+| Average precision | 0.634 | 0.652 |
 
-Month-to-month churn exceeded the overall rate by 16.2 percentage points. The billing figure measures exposure. Actual retained revenue depends on which customers stay after an intervention.
+The test set contains 1,409 accounts, including 374 observed churners. A random queue of 141 would contain about 37 churners on average. The forest found five more than logistic regression on this split. That small difference warrants another evaluation on a later cohort before choosing the more complex model.
 
-## Approach
+## Why the denominator matters
 
-I created customer segment views in SQLite, used logistic regression and random forest models in Python to estimate churn risk, and modeled revenue under different retention assumptions.
+Across all 7,043 accounts, 42.7% of month-to-month subscribers churned (1,655 of 3,875), compared with 26.5% overall. This segment is a reasonable place to investigate the customer experience. Contract length alone cannot establish whether switching plans would prevent churn.
 
-## Project materials
+The forest queue represents $11,436.20 in monthly charges. This is billing exposure in a historical sample. A prospective test would randomly assign eligible accounts to contact and holdout groups, then measure incremental retention and margin after contact costs.
 
-This repository currently contains the project summary. The original model code, SQL views and evaluation outputs are pending publication.
+## Model and checks
+
+A fixed stratified 80/20 split keeps the test labels out of training. Customer ID and the churn label are excluded from features. Eleven blank total-charge values are imputed using the training median. Categorical variables are one-hot encoded inside each training pipeline. The contact budget is an explicit scenario assumption. The sample has no churn-event timeline for a forward-looking validation.
+
+[Segmentation SQL](segments.sql) · [Contract-level counts](results/contract_churn.csv) · [Model evaluation](results/evaluation.csv) · [Analysis code](analyze.py)
+
+## Reproduce
+
+Use Python 3.12. The input is the [IBM sample CSV](https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv), SHA-256 `16320c9c1ec72448db59aa0a26a0b95401046bef5d02fd3aeb906448e3055e91`.
+
+```sh
+python -m pip install -r requirements.txt
+python analyze.py /path/to/Telco-Customer-Churn.csv
+```
+
+The script regenerates the two aggregate CSV files and the chart. This rebuild defines its own test set and contact budget. The earlier 859-account estimate had no published scoring code or threshold and is excluded from these results.
