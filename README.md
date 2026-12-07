@@ -14,6 +14,10 @@ If a retention team could contact only one in ten accounts, how many observed ch
 
 The test set contains 1,409 accounts, including 374 observed churners. A random queue of 141 would contain about 37 churners on average. The forest found five more than logistic regression on this split. That small difference warrants another evaluation on a later cohort before choosing the more complex model.
 
+## What if the team can double its calls?
+
+Expanding the forest queue from 141 to 282 contacts reaches 189 observed churners instead of 110. The extra 141 calls add 79 observed churners (56.0% of the additional queue). The first 141 had 78.0% precision. The wider queue reaches roughly half of all 374 observed churners, but the incremental contacts are less concentrated. To choose a budget, measure how much outreach actually changes retention and what each call costs. [Compare both models at three budgets](results/contact_budgets.csv)
+
 ## Why the denominator matters
 
 Across all 7,043 accounts, 42.7% of month-to-month subscribers churned (1,655 of 3,875), compared with 26.5% overall. This segment is a reasonable place to investigate the customer experience. Contract length alone cannot establish whether switching plans would prevent churn.

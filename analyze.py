@@ -62,6 +62,15 @@ for name, estimator in [
                     "test_prevalence": labels.loc[test].mean(),
                     "monthly_charges_in_queue": round(queue.monthly_charges.sum(), 2)})
 pd.DataFrame(metrics).to_csv(out / "evaluation.csv", index=False, float_format="%.6f")
+budgets = []
+for name, ranked in rankings.items():
+    for share in (0.05, 0.10, 0.20):
+        queue = ranked.head(int(np.ceil(share * len(ranked))))
+        hits = int(queue.churned.sum())
+        budgets.append({"model": name, "contact_share": share, "contacts": len(queue),
+                        "observed_churners": hits, "precision": hits/len(queue),
+                        "recall": hits/ranked.churned.sum()})
+pd.DataFrame(budgets).to_csv(out/"contact_budgets.csv", index=False, float_format="%.6f")
 fig, ax = plt.subplots(figsize=(7, 4.2), layout="constrained")
 for name, ranked in rankings.items():
     ax.plot(np.arange(1, len(test)+1)/len(test), ranked.churned.cumsum()/ranked.churned.sum(), label=name)
