@@ -1,0 +1,7 @@
+model,contact_share,contacts,observed_churners,precision,recall
+Logistic regression,0.050000,71,55,0.774648,0.147059
+Logistic regression,0.100000,141,105,0.744681,0.280749
+Logistic regression,0.200000,282,186,0.659574,0.497326
+Random forest,0.050000,71,56,0.788732,0.149733
+Random forest,0.100000,141,110,0.780142,0.294118
+Random forest,0.200000,282,189,0.670213,0.505348
