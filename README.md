@@ -10,6 +10,8 @@
   <img src="https://img.shields.io/badge/License-MIT-334155?style=flat-square" alt="MIT licence" />
 </p>
 
+**Portfolio:** [Read the full case study →](https://nelscore.github.io/work/subsight.html) · [LinkedIn](https://www.linkedin.com/in/nelsan-analyst/) · [All case studies](https://nelscore.github.io/#work)
+
 > **Decision in 30 seconds.** With a **10% contact budget** (141 of 1,409 held-out accounts), a random forest reached **110 observed churners** at **78.0% precision** and **29.4% recall**. Logistic regression reached 105 at 74.5% and 28.1%. The five-churner gap is small — validate on a later cohort before choosing the more complex model. Doubling the budget to 282 contacts reaches **189 churners (50.5% recall)**.
 
 ![Cumulative churn captured as contact capacity expands](results/outreach.png)
@@ -112,4 +114,4 @@ The dataset is IBM's fictional **Telco Customer Churn** sample, linked above. Th
 
 ---
 
-**Author:** [Nelsan Meher](https://www.linkedin.com/in/nelsan-analyst/) · Data analyst, B.Tech CS 2026 · [GitHub](https://github.com/nelscore)
+**Author:** [Nelsan Meher](https://www.linkedin.com/in/nelsan-analyst/) · Data analyst, B.Tech CS 2026 · [Portfolio](https://nelscore.github.io/) · [GitHub](https://github.com/nelscore)
