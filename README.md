@@ -1,5 +1,11 @@
 # SUBSIGHT 360 | A retention queue with a contact limit
 
+**[Open the interactive retention planner →](https://nelscore.github.io/work/subsight-planner.html)**
+
+[![SUBSIGHT 360 retention planner showing 110 observed churners in the top 141 accounts](https://nelscore.github.io/work/subsight-preview.png)](https://nelscore.github.io/work/subsight-planner.html)
+
+Set a contact limit or a target recall. Compare both queues, explore churn by contract and stress-test pilot costs. The dashboard uses aggregate results from the Python pipelines below. The pilot calculator uses hypothetical inputs and does not estimate actual customer saves.
+
 <p>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12" />
   <img src="https://img.shields.io/badge/scikit--learn-1.8-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="scikit-learn 1.8" />
