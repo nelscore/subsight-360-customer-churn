@@ -237,7 +237,7 @@ def create_retention_queue(
     if churn_column in queue.columns:
         # Convert string labels "Yes"/"No" to binary 1/0
         queue["churned"] = queue[churn_column].apply(
-            lambda x: 1 if str(x).strip().lower() == "yes" else 0
+            lambda x: 1 if str(x).strip().lower() in ("yes","1","1.0","true") else 0
         ).astype(int)
     else:
         # Fallback: assume binary label in last column or create from index
@@ -271,12 +271,12 @@ def export_prioritized_queue(queue_df: pd.DataFrame, output_path: Path,
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     # Select only safe columns for public output (exclude customerID, Churn)
-    safe_cols = [c for c in queue_df.columns if c not in ("customerID", "Churn")]
+    safe_cols = [c for c in queue_df.columns if c not in ("customerID", "Churn", "score", "churned")]
     # Also ensure score column is included
     if "score" in queue_df.columns:
         safe_cols.insert(0, "score")
 
-    output_df = queue_df[safe_cols].copy()
+    output_df = queue_df.loc[queue_df["contacted"], safe_cols].copy()
     output_df.to_csv(output_path, index=False)
 
     budget_label = f"_budget{contact_budget_pct}pct" if contact_budget_pct else ""
@@ -685,6 +685,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    if not 0 < args.budget <= 1:
+        parser.error("Budget must be greater than zero and at most one.")
     data_path = Path(args.data_path)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -696,15 +698,18 @@ def main() -> None:
     # ─── Validate schema ───────────────────────────────────────────────
     required = {CUSTOMER_ID_COL, CHURN_COL}
     forbidden = {CUSTOMER_ID_COL}  # customerID must be excluded from features/ output
-    validate_input_schema(df, required, forbidden)
+    validate_input_schema(df, required, forbidden, id_columns={CUSTOMER_ID_COL})
 
+    if df.empty or df[CUSTOMER_ID_COL].isna().any() or not df[CUSTOMER_ID_COL].is_unique or not df[CHURN_COL].isin(["Yes", "No"]).all():
+        raise ValueError("Expected unique customer IDs and Yes/No labels")
     # ─── Separate features and label ──────────────────────────────────
     X = df.drop(columns=[CUSTOMER_ID_COL, CHURN_COL])
+    X["TotalCharges"] = pd.to_numeric(X["TotalCharges"], errors="coerce")
     y = (df[CHURN_COL] == "Yes").astype(int)
 
     # Identify numeric and categorical columns
-    numeric_cols = X.select_dtypes(include=["number"]).columns.tolist()
-    categorical_cols = X.select_dtypes(exclude=["number"]).columns.tolist()
+    numeric_cols = ["tenure", "MonthlyCharges", "TotalCharges"]
+    categorical_cols = X.columns.difference(numeric_cols).tolist()
 
     # ─── Train or load model ───────────────────────────────────────────
     model_path = Path(args.model_path) if args.model_path else None
@@ -717,7 +722,7 @@ def main() -> None:
         from sklearn.compose import ColumnTransformer
         from sklearn.pipeline import Pipeline
         from sklearn.impute import SimpleImputer
-        from sklearn.preprocessing import OneHotEncoder
+        from sklearn.preprocessing import OneHotEncoder, StandardScaler
         from sklearn.model_selection import train_test_split
 
         # Split data
@@ -766,7 +771,7 @@ def main() -> None:
         print(f"Model saved to {model_path}")
 
         # Compute metadata
-        fn_in = getattr(model.named_steps["classifier"], "feature_names_in_", None)
+        fn_in = model.named_steps["preprocess"].get_feature_names_out()
         feature_names = list(fn_in) if fn_in is not None else []
         metadata = compute_model_metadata(
             model,
@@ -786,7 +791,7 @@ def main() -> None:
             pass
         metadata = compute_model_metadata(
             model,
-            feature_names=[],
+            feature_names=list(model.named_steps["preprocess"].get_feature_names_out()),
             numeric_cols=numeric_cols,
             categorical_cols=categorical_cols,
         )
@@ -850,12 +855,13 @@ def main() -> None:
     # ─── Summary output ─────────────────────────────────────────────────
     n_total = len(scores_df)
     n_contact = int(np.ceil(n_total * args.budget))
-    queue_churners = int(queue_df["churned"].sum())
+    queue_churners = int(queue_df.loc[queue_df["contacted"], "churned"].sum())
     queue_precision = queue_churners / n_contact if n_contact > 0 else 0.0
     queue_recall = queue_churners / y.sum() if y.sum() > 0 else 0.0
 
     print("\n=== Batch Scoring Summary ===")
     print(f"Total accounts:      {n_total:,}")
+    print("Full-file descriptive metrics include training rows. Use holdout metrics to assess generalisation.")
     print(f"Contact budget:      {args.budget*100:.1f}% ({n_contact:,} accounts)")
     print(f"Observed churners:   {queue_churners:,}")
     print(f"Precision at budget: {queue_precision:.4f} ({queue_precision*100:.2f}%)")

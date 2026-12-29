@@ -46,6 +46,8 @@ for name, estimator in [
     ])
     model = make_pipeline(preprocess, estimator)
     model.fit(features.loc[train], labels.loc[train])
+    if name == "Random forest":
+        pd.DataFrame({"feature": model[0].get_feature_names_out(), "importance": estimator.feature_importances_}).sort_values("importance", ascending=False).to_csv(out / "importance.csv", index=False)
     score = model.predict_proba(features.loc[test])[:, 1]
     ranked = pd.DataFrame({"score": score, "churned": labels.loc[test],
                            "monthly_charges": data.loc[test, "MonthlyCharges"]})
